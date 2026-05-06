@@ -1,0 +1,474 @@
+<!-- schedulingPage.html -->
+<template>
+    <div class="scheduling-wrapper">
+
+        <!-- ══════════════════════ TOP TOOLBAR ══════════════════════ -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <lightning-icon icon-name="standard:scheduler" size="small"></lightning-icon>
+                <span class="toolbar-title">WM Scheduling Board</span>
+            </div>
+
+            <div class="toolbar-center">
+                <!-- Date range picker -->
+                <lightning-button-icon icon-name="utility:back" variant="border-filled"
+                    title="Previous Day" onclick={handlePrevDay}></lightning-button-icon>
+
+                <lightning-input type="date" label="" value={selectedDate}
+                    class="date-input" onchange={handleDateChange}></lightning-input>
+
+                <lightning-button-icon icon-name="utility:forward" variant="border-filled"
+                    title="Next Day" onclick={handleNextDay}></lightning-button-icon>
+
+                <!-- Calendar view toggle -->
+                <div class="view-toggle">
+                    <lightning-button-group>
+                        <lightning-button label="Day"
+                            variant={dayVariant}
+                            onclick={handleViewDay}></lightning-button>
+                        <lightning-button label="Week"
+                            variant={weekVariant}
+                            onclick={handleViewWeek}></lightning-button>
+                        <lightning-button label="Month"
+                            variant={monthVariant}
+                            onclick={handleViewMonth}></lightning-button>
+                    </lightning-button-group>
+                </div>
+            </div>
+
+            <div class="toolbar-right">
+                <lightning-button
+                    label="Submit Schedule"
+                    variant="brand"
+                    icon-name="utility:send"
+                    onclick={handleSubmitAll}
+                    disabled={noScheduledTickets}>
+                </lightning-button>
+            </div>
+        </div>
+
+        <!-- ══════════════════════ FILTER BAR ══════════════════════ -->
+        <div class="filter-bar">
+            <lightning-input type="search" label="" placeholder="Ticket Number"
+                value={filterTicketNumber} onchange={handleFilterTicketNumber}
+                class="filter-input"></lightning-input>
+
+            <lightning-input type="search" label="" placeholder="Job"
+                value={filterJobName} onchange={handleFilterJobName}
+                class="filter-input"></lightning-input>
+
+            <lightning-input type="search" label="" placeholder="WM Route"
+                value={filterRoute} onchange={handleFilterRoute}
+                class="filter-input"></lightning-input>
+
+            <lightning-button label="Clear Filters" variant="neutral"
+                onclick={handleClearFilters}></lightning-button>
+        </div>
+
+        <!-- ══════════════════════ MAIN BOARD ══════════════════════ -->
+        <div class="board">
+
+            <!-- ─── PANEL 1 : ACTIVE TICKETS ─── -->
+            <div class="panel panel-tickets"
+                 ondragover={allowDrop}
+                 ondrop={handleDropToUnschedule}>
+
+                <div class="panel-header tickets-header">
+                    <lightning-icon icon-name="standard:case" size="x-small"></lightning-icon>
+                    <span>Active Tickets</span>
+                    <lightning-badge label={activeTicketCount} class="badge"></lightning-badge>
+                </div>
+
+                <div class="panel-body">
+                    <template if:true={isLoadingTickets}>
+                        <lightning-spinner alternative-text="Loading tickets" size="small"></lightning-spinner>
+                    </template>
+
+                    <template if:false={isLoadingTickets}>
+                        <template if:true={hasActiveTickets}>
+                            <template for:each={filteredActiveTickets} for:item="ticket">
+                                <div key={ticket.Id}
+                                     class="ticket-card"
+                                     draggable="true"
+                                     data-id={ticket.Id}
+                                     data-type="ticket"
+                                     ondragstart={handleTicketDragStart}>
+
+                                    <div class="ticket-header">
+                                        <span class="ticket-number">{ticket.Name}</span>
+                                        <lightning-badge label={ticket.FX5__Status__r.Name}
+                                            class="status-badge"></lightning-badge>
+                                    </div>
+
+                                    <!-- FX5__Job__c: Job lookup Id (displayed as job reference) -->
+                                    <div class="ticket-row">
+                                        <lightning-icon icon-name="utility:work_order" size="xx-small"></lightning-icon>
+                                        <span>{ticket.FX5__Job__r.Name}</span>
+                                    </div>
+
+                                    <!-- Route_Info__r.Name: related Route name -->
+									  <template if:true={ticket.Route_Info__r}>
+                                    <div class="ticket-row">
+                                        <lightning-icon icon-name="utility:routing_offline" size="xx-small"></lightning-icon>
+                                        <span>{ticket.Route_Info__r.Name}</span>
+                                    </div>
+									 </template>
+  <template if:false={ticket.Route_Info__r}>
+                                        <div class="ticket-row">
+                                            <lightning-icon icon-name="utility:routing_offline" size="xx-small"></lightning-icon>
+                                            <span>No Route Assigned</span>
+                                        </div>
+                                    </template>
+                                    <div class="ticket-row">
+                                        <lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon>
+                                        <span>{ticket.formattedDate}</span>
+                                    </div>
+                                </div>
+                            </template>
+                        </template>
+
+                        <template if:false={hasActiveTickets}>
+                            <div class="empty-panel">
+                                <lightning-icon icon-name="utility:check" size="medium"></lightning-icon>
+                                <p>No active tickets for this date range.</p>
+                            </div>
+                        </template>
+                    </template>
+                </div>
+            </div>
+
+            <!-- ─── PANEL 2 : SCHEDULE / CALENDAR ─── -->
+            <div class="panel panel-schedule">
+                <div class="panel-header schedule-header">
+                    <lightning-icon icon-name="standard:shift_scheduling" size="x-small"></lightning-icon>
+                    <span>Schedule — {calendarLabel}</span>
+                </div>
+
+                <div class="panel-body schedule-body">
+                    <template if:true={isLoadingSchedule}>
+                        <lightning-spinner alternative-text="Loading schedule" size="small"></lightning-spinner>
+                    </template>
+
+                    <template if:false={isLoadingSchedule}>
+                        <!-- Day columns -->
+                        <template for:each={calendarDays} for:item="day">
+                            <div key={day.dateStr} 
+                                 class="calendar-day"
+                                 data-date={day.dateStr}
+                                 ondragover={allowDrop}
+                                 ondrop={handleDropToDate}
+                                 ondragenter={handleDragEnter}
+                                 ondragleave={handleDragLeave}>
+                                <div class={day.headerClass}>
+                                    <span class="day-name">{day.dayName}</span>
+                                    <span class="day-date">{day.displayDate}</span>
+                                </div>
+
+                                <!-- Drop zones per route per day -->
+                                <template for:each={day.routeSlots} for:item="slot">
+                                    <div key={slot.routeId}
+                                         class="route-slot"
+                                         data-route-id={slot.routeId}
+                                         data-date={day.dateStr}
+                                         ondragover={allowDrop}
+                                         ondrop={handleDropToSchedule}
+                                         ondragenter={handleDragEnter}
+                                         ondragleave={handleDragLeave}>
+
+                                        <div class="route-slot-header">
+                                            <lightning-icon icon-name="utility:routing_offline"
+                                                size="xx-small"></lightning-icon>
+                                            <span class="route-name">{slot.routeName}</span>
+                                            <template if:true={slot.driverName}>
+                                                <lightning-avatar fallback-icon-name="standard:contact"
+                                                    size="x-small" alternative-text={slot.driverName}
+                                                    title={slot.driverName}></lightning-avatar>
+                                                <span class="driver-chip">{slot.driverName}</span>
+                                            </template>
+                                        </div>
+
+                                        <!-- Tickets in this slot -->
+                                        <template for:each={slot.tickets} for:item="st">
+                                            <div key={st.Id}
+                                                 class={st.cardClass}
+                                                 draggable="true"
+                                                 data-id={st.Id}
+                                                 data-type="scheduled-ticket"
+                                                 ondragstart={handleTicketDragStart}>
+
+                                                <div class="ticket-row">
+                                                    <strong>{st.Name}</strong>
+                                                    <template if:true={st.isComplete}>
+                                                        <lightning-icon icon-name="utility:lock"
+                                                            size="xx-small" title="Complete – locked"></lightning-icon>
+                                                    </template>
+                                                </div>
+
+                                                <!-- FX5__Job__c: Job reference -->
+                                                <div class="ticket-row small">{st.FX5__Job__c}</div>
+
+                                                <!-- Assigned_To__r.Name: Driver name -->
+                                                <template if:true={st.Assigned_To__r}>
+                                                    <div class="ticket-row small">{st.Assigned_To__r.Name}</div>
+                                                </template>
+                                                <template if:false={st.Assigned_To__r}>
+                                                    <div class="ticket-row small">No Driver</div>
+                                                </template>
+
+                                            </div>
+                                        </template>
+
+                                        <!-- Empty drop hint -->
+                                        <template if:false={slot.hasTickets}>
+                                            <div class="drop-hint">
+                                                <lightning-icon icon-name="utility:drag_and_drop"
+                                                    size="xx-small"></lightning-icon>
+                                                Drop ticket here
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- If no routes placed yet -->
+                                <template if:false={day.hasRoutes}>
+                                    <div class="no-routes-hint">
+                                        <p>Drag a WM Route here to start scheduling.</p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </template>
+                </div>
+            </div>
+
+            <!-- ─── RIGHT PANELS WRAPPER ─── -->
+            <div class="right-panels">
+
+                <!-- ─── PANEL 3 : WM ROUTES ─── -->
+                <div class="panel panel-routes">
+                    <div class="panel-header routes-header">
+                        <lightning-icon icon-name="utility:routing_offline" size="x-small"></lightning-icon>
+                        <span>WM Routes</span>
+                    </div>
+
+                    <div class="panel-body">
+                        <template if:true={isLoadingRoutes}>
+                            <lightning-spinner alternative-text="Loading routes" size="small"></lightning-spinner>
+                        </template>
+
+                        <template if:false={isLoadingRoutes}>
+                            <template for:each={routes} for:item="route">
+                                <div key={route.Id}
+                                     class="route-card"
+                                     draggable="true"
+                                     data-id={route.Id}
+                                     data-type="route"
+                                     ondragstart={handleRouteDragStart}>
+
+                                    <div class="route-header">
+                                        <lightning-icon icon-name="utility:routing_offline"
+                                            size="xx-small"></lightning-icon>
+                                        <span class="route-name">{route.Name}</span>
+                                    </div>
+
+                                    <!-- Day_of_Week__c on Route_Info__c -->
+                                    <div class="ticket-row small">
+                                        <lightning-icon icon-name="utility:date_time" size="xx-small"></lightning-icon>
+                                        {route.Day_of_Week__c}
+                                    </div>
+
+                                    <!-- Assigned_Driver__r.Name on Route_Info__c -->
+                                    <template if:true={route.Assigned_Driver__r}>
+                                        <div class="ticket-row small">
+                                            <lightning-icon icon-name="standard:contact" size="xx-small"></lightning-icon>
+                                            {route.Assigned_Driver__r.Name}
+                                        </div>
+                                    </template>
+
+                                    <div class="ticket-row small muted">{route.Description__c}</div>
+                                </div>
+                            </template>
+
+                            <template if:false={hasRoutes}>
+                                <div class="empty-panel">
+                                    <p>No active routes found.</p>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- ─── PANEL 4 : ASSIGNED DRIVERS ─── -->
+                <div class="panel panel-drivers">
+                    <div class="panel-header drivers-header">
+                        <lightning-icon icon-name="standard:contact" size="x-small"></lightning-icon>
+                        <span>Assigned Drivers</span>
+                    </div>
+
+                    <div class="panel-body">
+                        <template if:true={isLoadingDrivers}>
+                            <lightning-spinner alternative-text="Loading drivers" size="small"></lightning-spinner>
+                        </template>
+
+                        <template if:false={isLoadingDrivers}>
+                            <template for:each={drivers} for:item="driver">
+                                <div key={driver.Id}
+                                     class="driver-card"
+                                     draggable="true"
+                                     data-id={driver.Id}
+                                     data-name={driver.Name}
+                                     data-type="driver"
+                                     ondragstart={handleDriverDragStart}>
+
+                                    <lightning-avatar fallback-icon-name="standard:contact"
+                                        size="small" alternative-text={driver.Name}></lightning-avatar>
+
+                                    <div class="driver-info">
+                                        <span class="driver-name">{driver.Name}</span>
+                                        <!-- Title, Phone returned from getAvailableDrivers -->
+                                        <span class="driver-title small muted">{driver.Title}</span>
+                                        <span class="driver-phone small muted">{driver.Phone}</span>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template if:false={hasDrivers}>
+                                <div class="empty-panel">
+                                    <p>No available drivers found.</p>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </div>
+
+            </div><!-- /right-panels -->
+        </div><!-- /board -->
+
+        <!-- ══════════════════════ LEGEND ══════════════════════ -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot dot-white"></span> Unsubmitted
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot dot-gold"></span> Submitted
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot dot-green"></span> Complete (Locked)
+            </div>
+        </div>
+
+    </div><!-- /scheduling-wrapper -->
+
+    <!-- ══════════════════════ SCHEDULE MODAL ══════════════════════ -->
+    <!-- Shown when a ticket is dropped on a route slot -->
+    <template if:true={showScheduleModal}>
+        <section role="dialog" tabindex="-1"
+            class="slds-modal slds-fade-in-open" aria-modal="true">
+            <div class="slds-modal__container">
+
+                <header class="slds-modal__header">
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        class="slds-modal__close"
+                        variant="bare-inverse"
+                        onclick={handleCloseModal}>
+                    </lightning-button-icon>
+                    <h2 class="slds-modal__title">Schedule Ticket</h2>
+                    <p class="modal-subtitle">Ticket: {modalTicketName} &nbsp;|&nbsp; Job: {modalJobName}</p>
+                </header>
+
+                <div class="slds-modal__content slds-p-around_medium">
+
+                    <!-- Ticket info row -->
+                    <div class="modal-info-row">
+                        <div class="info-block">
+                            <span class="info-label">Ticket Date</span>
+                            <span class="info-value">{modalTicketDate}</span>
+                        </div>
+                    </div>
+
+                    <!-- ── Route Lookup (Route_Info__c on FX5__Ticket__c) ── -->
+                    <div class="slds-form-element slds-m-bottom_medium">
+                        <label class="slds-form-element__label">
+                            <abbr class="slds-required" title="required">*</abbr>
+                            Route
+                        </label>
+                        <div class="slds-form-element__control">
+                            <lightning-record-edit-form
+                                object-api-name="FX5__Ticket__c"
+                                record-id={modalTicketId}
+                                onsubmit={preventDefault}>
+                                <lightning-input-field
+                                    field-name="Route_Info__c"
+                                    value={modalRouteId}
+                                    onchange={handleModalRouteChange}
+                                    required>
+                                </lightning-input-field>
+                            </lightning-record-edit-form>
+                        </div>
+                    </div>
+
+                    <!-- ── Driver Lookup (Assigned_To__c on FX5__Ticket__c) ── -->
+                    <div class="slds-form-element slds-m-bottom_medium">
+                        <label class="slds-form-element__label">
+                            Driver
+                        </label>
+                        <div class="slds-form-element__control">
+                            <lightning-record-edit-form
+                                object-api-name="FX5__Ticket__c"
+                                record-id={modalTicketId}
+                                onsubmit={preventDefault}>
+                                <lightning-input-field
+                                    field-name="Assigned_To__c"
+                                    value={modalDriverId}
+                                    onchange={handleModalDriverChange}>
+                                </lightning-input-field>
+                            </lightning-record-edit-form>
+                        </div>
+                    </div>
+
+                    <!-- ── Ticket Date Override ── -->
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label">
+                            <abbr class="slds-required" title="required">*</abbr>
+                            Schedule Date
+                        </label>
+                        <div class="slds-form-element__control">
+                            <lightning-input
+                                type="date"
+                                label=""
+                                value={modalScheduleDate}
+                                onchange={handleModalDateChange}
+                                required>
+                            </lightning-input>
+                        </div>
+                    </div>
+
+                </div><!-- /slds-modal__content -->
+
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel"
+                        onclick={handleCloseModal}></lightning-button>
+                    <lightning-button label="Schedule Ticket"
+                        variant="brand"
+                        onclick={handleConfirmSchedule}
+                        disabled={isModalSaving}>
+                    </lightning-button>
+                </footer>
+
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- ══════════════════════ TOAST (inline) ══════════════════════ -->
+    <template if:true={showToast}>
+        <div class={toastClass}>
+            <lightning-icon icon-name={toastIcon} size="small"></lightning-icon>
+            <span>{toastMessage}</span>
+            <lightning-button-icon icon-name="utility:close" variant="bare"
+                onclick={closeToast}></lightning-button-icon>
+        </div>
+    </template>
+
+</template>

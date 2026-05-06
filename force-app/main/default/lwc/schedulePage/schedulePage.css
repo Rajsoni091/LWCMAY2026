@@ -1,0 +1,313 @@
+/* schedulingPage.css */
+
+/* ── Wrapper ─────────────────────────────────────────────────── */
+.scheduling-wrapper {
+    display        : flex;
+    flex-direction : column;
+    height         : 100vh;
+    background     : #f3f3f3;
+    font-family    : 'Salesforce Sans', Arial, sans-serif;
+    overflow       : hidden;
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────── */
+.toolbar {
+    display         : flex;
+    align-items     : center;
+    justify-content : space-between;
+    padding         : 0.5rem 1rem;
+    background      : #032d60;
+    color           : #fff;
+    flex-shrink     : 0;
+}
+.toolbar-left  { display: flex; align-items: center; gap: 0.5rem; }
+.toolbar-center{ display: flex; align-items: center; gap: 0.5rem; }
+.toolbar-right { display: flex; align-items: center; gap: 0.5rem; }
+.toolbar-title {
+    font-size   : 1rem;
+    font-weight : 700;
+    letter-spacing: 0.5px;
+}
+.view-toggle { margin-left: 0.75rem; }
+.date-input  { --slds-c-input-color-background: #fff; border-radius: 4px; }
+
+/* ── Filter Bar ──────────────────────────────────────────────── */
+.filter-bar {
+    display     : flex;
+    align-items : center;
+    gap         : 0.5rem;
+    padding     : 0.4rem 1rem;
+    background  : #e8f4fd;
+    border-bottom: 1px solid #c9dae5;
+    flex-shrink : 0;
+}
+.filter-input { flex: 1 1 150px; max-width: 220px; }
+
+/* ── Board ───────────────────────────────────────────────────── */
+.board {
+    display  : grid;
+    grid-template-columns: 220px 1fr 220px;
+    gap      : 0;
+    flex     : 1;
+    overflow : hidden;
+}
+
+/* ── Generic Panel ───────────────────────────────────────────── */
+.panel {
+    display        : flex;
+    flex-direction : column;
+    border-right   : 1px solid #d8dde6;
+    overflow       : hidden;
+}
+.panel-header {
+    display     : flex;
+    align-items : center;
+    gap         : 0.4rem;
+    padding     : 0.5rem 0.75rem;
+    font-weight : 700;
+    font-size   : 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink : 0;
+}
+.tickets-header { background: #e0e5ee; color: #032d60; }
+.schedule-header{ background: #032d60; color: #fff; }
+.routes-header  { background: #2e844a; color: #fff; }
+.drivers-header { background: #7e4bde; color: #fff; }
+
+.panel-body {
+    flex       : 1;
+    overflow-y : auto;
+    padding    : 0.5rem;
+}
+
+/* ── Panel Tickets ───────────────────────────────────────────── */
+.panel-tickets { background: #f5f6f7; }
+.panel-routes  { background: #f5fbf6; }
+.panel-drivers { background: #faf5ff; }
+.panel-schedule{ background: #fff; }
+
+/* ── Right Panels ────────────────────────────────────────────── */
+.right-panels {
+    display        : flex;
+    flex-direction : column;
+    overflow       : hidden;
+}
+.right-panels .panel { flex: 1; border-right: none; border-top: none; }
+.right-panels .panel + .panel { border-top: 1px solid #d8dde6; }
+
+/* ── Ticket Card ─────────────────────────────────────────────── */
+.ticket-card {
+    background    : #fff;
+    border        : 1px solid #d8dde6;
+    border-left   : 4px solid #0070d2;
+    border-radius : 4px;
+    padding       : 0.45rem 0.6rem;
+    margin-bottom : 0.4rem;
+    cursor        : grab;
+    transition    : box-shadow 0.15s;
+    font-size     : 0.78rem;
+}
+.ticket-card:hover     { box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.ticket-card:active    { cursor: grabbing; }
+
+/* Colour-coded status */
+.ticket-submitted      { border-left-color: #c6972a; background: #fffbf0; }
+.ticket-complete       { border-left-color: #2e844a; background: #f0fdf4; opacity: .85; cursor: not-allowed; }
+
+.scheduled-ticket      { border-left-color: #c6972a; }
+
+.ticket-header {
+    display         : flex;
+    align-items     : center;
+    justify-content : space-between;
+    margin-bottom   : 0.2rem;
+}
+.ticket-number { font-weight: 700; color: #0070d2; }
+.ticket-row    { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; color: #3e3e3c; }
+.small         { font-size: 0.72rem; color: #706e6b; }
+.muted         { color: #aaa; }
+.status-badge  { font-size: 0.65rem; }
+
+/* ── Route Card ──────────────────────────────────────────────── */
+.route-card {
+    background    : #fff;
+    border        : 1px solid #c9e5c9;
+    border-left   : 4px solid #2e844a;
+    border-radius : 4px;
+    padding       : 0.45rem 0.6rem;
+    margin-bottom : 0.4rem;
+    cursor        : grab;
+    font-size     : 0.78rem;
+    transition    : box-shadow 0.15s;
+}
+.route-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+
+/* ── Driver Card ─────────────────────────────────────────────── */
+.driver-card {
+    display       : flex;
+    align-items   : center;
+    gap           : 0.5rem;
+    background    : #fff;
+    border        : 1px solid #d9c8f5;
+    border-left   : 4px solid #7e4bde;
+    border-radius : 4px;
+    padding       : 0.45rem 0.6rem;
+    margin-bottom : 0.4rem;
+    cursor        : grab;
+    font-size     : 0.78rem;
+    transition    : box-shadow 0.15s;
+}
+.driver-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.driver-info    { display: flex; flex-direction: column; }
+.driver-name    { font-weight: 700; color: #3e3e3c; }
+.driver-title   { font-size: 0.7rem; color: #706e6b; }
+.driver-phone   { font-size: 0.7rem; color: #706e6b; }
+
+/* ── Calendar / Schedule ─────────────────────────────────────── */
+.schedule-body {
+    display    : flex;
+    gap        : 2px;
+    overflow-x : auto;
+    overflow-y : hidden;
+    height     : 100%;
+    padding    : 0;
+}
+
+.calendar-day {
+    flex           : 0 0 180px;
+    display        : flex;
+    flex-direction : column;
+    border-right   : 1px solid #e4e9ee;
+    overflow-y     : auto;
+    min-height     : 0;
+    transition     : background-color 0.2s ease, border 0.2s ease;
+}
+
+.calendar-day.drag-over {
+    background-color : #f0f8ff;
+    border           : 2px solid #0070d2;
+    border-radius    : 4px;
+}
+.day-header {
+    padding         : 0.4rem 0.5rem;
+    background      : #f0f4f8;
+    border-bottom   : 1px solid #d8dde6;
+    text-align      : center;
+    flex-shrink     : 0;
+}
+.day-header.today {
+    background  : #0070d2;
+    color       : #fff;
+}
+.day-name { display: block; font-size: 0.7rem; text-transform: uppercase; font-weight: 700; }
+.day-date { display: block; font-size: 0.8rem; }
+
+/* ── Route Slot ──────────────────────────────────────────────── */
+.route-slot {
+    border        : 2px dashed #c9dae5;
+    border-radius : 4px;
+    margin        : 4px;
+    padding       : 0.4rem;
+    min-height    : 80px;
+    transition    : background 0.15s, border-color 0.15s;
+}
+.route-slot.drag-over {
+    background   : #e8f4fd;
+    border-color : #0070d2;
+}
+.route-slot-header {
+    display       : flex;
+    align-items   : center;
+    gap           : 0.3rem;
+    font-size     : 0.72rem;
+    font-weight   : 700;
+    color         : #2e844a;
+    margin-bottom : 0.3rem;
+    flex-wrap     : wrap;
+}
+.route-name   { font-weight: 700; }
+.driver-chip  {
+    background    : #f3eeff;
+    border        : 1px solid #c9a6ff;
+    border-radius : 12px;
+    padding       : 0 0.4rem;
+    font-size     : 0.65rem;
+    color         : #7e4bde;
+}
+
+.drop-hint {
+    display     : flex;
+    align-items : center;
+    gap         : 0.3rem;
+    color       : #aaa;
+    font-size   : 0.7rem;
+    padding     : 0.3rem 0;
+}
+
+.no-routes-hint {
+    padding    : 1rem;
+    color      : #aaa;
+    font-size  : 0.75rem;
+    text-align : center;
+}
+
+/* ── Empty states ────────────────────────────────────────────── */
+.empty-panel {
+    text-align  : center;
+    padding     : 2rem 0.5rem;
+    color       : #aaa;
+    font-size   : 0.8rem;
+}
+
+/* ── Badge ───────────────────────────────────────────────────── */
+.badge { margin-left: auto; }
+
+/* ── Legend ──────────────────────────────────────────────────── */
+.legend {
+    display     : flex;
+    gap         : 1.5rem;
+    padding     : 0.4rem 1rem;
+    background  : #fff;
+    border-top  : 1px solid #d8dde6;
+    font-size   : 0.75rem;
+    color       : #3e3e3c;
+    flex-shrink : 0;
+}
+.legend-item { display: flex; align-items: center; gap: 0.4rem; }
+.legend-dot  {
+    width        : 12px;
+    height       : 12px;
+    border-radius: 3px;
+    display      : inline-block;
+}
+.dot-white { background: #fff; border: 2px solid #0070d2; }
+.dot-gold  { background: #fffbf0; border: 2px solid #c6972a; }
+.dot-green { background: #f0fdf4; border: 2px solid #2e844a; }
+
+/* ── Modal overrides (SLDS modal works natively) ─────────────── */
+.slds-modal__title     { font-size: 1rem; }
+.modal-subtitle        { font-size: 0.78rem; color: #706e6b; margin-top: 0.15rem; }
+.modal-info-row        { display: flex; gap: 1.5rem; margin-bottom: 1rem; }
+.info-block            { display: flex; flex-direction: column; }
+.info-label            { font-size: 0.7rem; color: #706e6b; text-transform: uppercase; }
+.info-value            { font-weight: 700; color: #032d60; }
+
+/* ── Inline toast ────────────────────────────────────────────── */
+.inline-toast {
+    position     : fixed;
+    bottom       : 1.5rem;
+    right        : 1.5rem;
+    display      : flex;
+    align-items  : center;
+    gap          : 0.5rem;
+    padding      : 0.75rem 1rem;
+    border-radius: 6px;
+    font-size    : 0.82rem;
+    z-index      : 9999;
+    box-shadow   : 0 4px 16px rgba(0,0,0,.2);
+    animation    : fadeIn 0.25s ease;
+}
+.toast-success { background: #2e844a; color: #fff; }
+.toast-error   { background: #ba0517; color: #fff; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
