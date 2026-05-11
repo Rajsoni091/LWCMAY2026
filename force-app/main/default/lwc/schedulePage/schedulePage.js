@@ -82,6 +82,8 @@ export default class SchedulePage extends LightningElement {
     @track filterTicketNumber = '';
     @track filterJobName      = '';
     @track filterRoute        = '';
+    @track filterRouteName    = '';
+    @track filterDriverName   = '';
 
     // Drag state
     _dragData = {};   // { type, id, name, ... }
@@ -273,12 +275,34 @@ export default class SchedulePage extends LightningElement {
         });
     }
 
-    get hasActiveTickets()   { return this.filteredActiveTickets.length > 0; }
-    get activeTicketCount()  { return String(this.filteredActiveTickets.length); }
-    get hasRoutes()          { return this.routes.length > 0; }
-    get hasDrivers()         { return this.drivers.length > 0; }
+    get filteredRoutes() {
+        if (!this.filterRouteName) {
+            return this.routes;
+        }
+        const filter = this.filterRouteName.toLowerCase();
+        return this.routes.filter(r => 
+            (r.Name || '').toLowerCase().includes(filter)
+        );
+    }
+
+    get filteredDrivers() {
+        if (!this.filterDriverName) {
+            return this.drivers;
+        }
+        const filter = this.filterDriverName.toLowerCase();
+        return this.drivers.filter(d => 
+            (d.Name || '').toLowerCase().includes(filter)
+        );
+    }
+
+    get hasActiveTickets()     { return this.filteredActiveTickets.length > 0; }
+    get activeTicketCount()    { return String(this.filteredActiveTickets.length); }
+    get hasRoutes()            { return this.routes.length > 0; }
+    get hasDrivers()           { return this.drivers.length > 0; }
+    get hasFilteredRoutes()    { return this.filteredRoutes.length > 0; }
+    get hasFilteredDrivers()   { return this.filteredDrivers.length > 0; }
     // FX5__Status__c available on scheduledTickets
-    get noScheduledTickets() { return this.scheduledTickets.length === 0; }
+    get noScheduledTickets()   { return this.scheduledTickets.length === 0; }
 
     get dayVariant()   { return this.calendarView === 'day'   ? 'brand' : 'neutral'; }
     get weekVariant()  { return this.calendarView === 'week'  ? 'brand' : 'neutral'; }
@@ -294,20 +318,51 @@ export default class SchedulePage extends LightningElement {
     // ── Toolbar / Filters ─────────────────────────────────────────────────
 
     handleDateChange(evt)   { this.selectedDate = evt.target.value; this.loadTickets(); }
-    handlePrevDay()         { this.selectedDate = shiftDate(this.selectedDate, -1); this.loadTickets(); }
-    handleNextDay()         { this.selectedDate = shiftDate(this.selectedDate,  1); this.loadTickets(); }
+    
+    handlePrevDay() { 
+        this.selectedDate = shiftDate(this.selectedDate, -1); 
+        this.loadTickets(); 
+    }
+    
+    handleNextDay() { 
+        this.selectedDate = shiftDate(this.selectedDate, 1); 
+        this.loadTickets(); 
+    }
+    
+    handleTodayClick() { 
+        this.selectedDate = todayStr(); 
+        this.loadTickets(); 
+    }
 
     handleViewDay()         { this.calendarView = 'day';   this.loadTickets(); }
     handleViewWeek()        { this.calendarView = 'week';  this.loadTickets(); }
     handleViewMonth()       { this.calendarView = 'month'; this.loadTickets(); }
 
+    handleScrollLeft() {
+        const scheduleBody = this.template.querySelector('.schedule-body');
+        if (scheduleBody) {
+            scheduleBody.scrollBy({ left: -150, behavior: 'smooth' });
+        }
+    }
+
+    handleScrollRight() {
+        const scheduleBody = this.template.querySelector('.schedule-body');
+        if (scheduleBody) {
+            scheduleBody.scrollBy({ left: 150, behavior: 'smooth' });
+        }
+    }
+
     handleFilterTicketNumber(evt) { this.filterTicketNumber = evt.target.value; }
     handleFilterJobName(evt)      { this.filterJobName      = evt.target.value; }
     handleFilterRoute(evt)        { this.filterRoute        = evt.target.value; }
+    handleFilterRouteName(evt)    { this.filterRouteName    = evt.target.value; }
+    handleFilterDriverName(evt)   { this.filterDriverName   = evt.target.value; }
     handleClearFilters() {
         this.filterTicketNumber = '';
         this.filterJobName      = '';
         this.filterRoute        = '';
+        this.filterRouteName    = '';
+        this.filterDriverName   = '';
     }
 
     // ── Drag & Drop ───────────────────────────────────────────────────────
@@ -461,9 +516,19 @@ export default class SchedulePage extends LightningElement {
     preventDefault(evt) { evt.preventDefault(); }
 
     // modalRouteId  = Route_Info__c Id on FX5__Ticket__c
-    handleModalRouteChange(evt)  { this.modalRouteId  = evt.detail.value; }
+    handleModalRouteChange(evt)  { 
+        const value = evt.detail.value;
+        // Handle if value is an array (some lookup fields return arrays)
+        this.modalRouteId = Array.isArray(value) ? (value[0] || null) : value;
+        console.log('Route changed to:', this.modalRouteId);
+    }
     // modalDriverId = Assigned_To__c (Contact Id) on FX5__Ticket__c
-    handleModalDriverChange(evt) { this.modalDriverId = evt.detail.value; }
+    handleModalDriverChange(evt) { 
+        const value = evt.detail.value;
+        // Handle if value is an array (some lookup fields return arrays)
+        this.modalDriverId = Array.isArray(value) ? (value[0] || null) : value;
+        console.log('Driver changed to:', this.modalDriverId);
+    }
     handleModalDateChange(evt)   { this.modalScheduleDate = evt.target.value; }
 
     handleConfirmSchedule() {

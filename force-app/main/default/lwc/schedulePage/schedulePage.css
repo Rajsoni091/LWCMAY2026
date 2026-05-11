@@ -71,9 +71,33 @@
     flex-shrink : 0;
 }
 .tickets-header { background: #e0e5ee; color: #032d60; }
-.schedule-header{ background: #032d60; color: #fff; }
+.schedule-header{ 
+    background: #032d60; 
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 .routes-header  { background: #2e844a; color: #fff; }
 .drivers-header { background: #7e4bde; color: #fff; }
+
+.schedule-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.schedule-header-center {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.schedule-header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
 
 .panel-body {
     flex       : 1;
@@ -172,10 +196,48 @@
     overflow-y : hidden;
     height     : 100%;
     padding    : 0;
+    position   : relative;
+}
+
+.schedule-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+    background: rgba(3, 45, 96, 0.9);
+    border: none;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    transition: all 0.2s ease;
+}
+
+.schedule-nav-btn:hover {
+    background: rgba(0, 112, 210, 0.95);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    transform: translateY(-50%) scale(1.1);
+}
+
+.schedule-nav-btn:active {
+    transform: translateY(-50%) scale(0.95);
+}
+
+.schedule-nav-left {
+    left: 10px;
+}
+
+.schedule-nav-right {
+    right: 10px;
 }
 
 .calendar-day {
-    flex           : 0 0 180px;
+    flex           : 0 0 140px;
     display        : flex;
     flex-direction : column;
     border-right   : 1px solid #e4e9ee;
@@ -292,6 +354,77 @@
 .info-block            { display: flex; flex-direction: column; }
 .info-label            { font-size: 0.7rem; color: #706e6b; text-transform: uppercase; }
 .info-value            { font-weight: 700; color: #032d60; }
+
+/* ── Table Styling ───────────────────────────────────────────── */
+.table-filter {
+    padding: 0.5rem;
+    background: #f5f6f7;
+    border-bottom: 1px solid #d8dde6;
+}
+
+.filter-input-small {
+    width: 100%;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 300px);
+}
+
+.table-wrapper table {
+    width: 100%;
+    font-size: 0.75rem;
+}
+
+.table-wrapper thead th {
+    position: sticky;
+    top: 0;
+    background: #f3f3f3;
+    z-index: 10;
+    font-weight: 700;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    padding: 0.5rem;
+    border-bottom: 2px solid #d8dde6;
+}
+
+.table-wrapper tbody td {
+    padding: 0.5rem;
+    vertical-align: middle;
+}
+
+.table-row-draggable {
+    cursor: grab;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.table-row-draggable:hover {
+    background-color: #f0f8ff !important;
+    box-shadow: 0 2px 4px rgba(0, 112, 210, 0.2);
+}
+
+.table-row-draggable:active {
+    cursor: grabbing;
+}
+
+.driver-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* Responsive table on smaller screens */
+@media (max-width: 768px) {
+    .table-wrapper table {
+        font-size: 0.7rem;
+    }
+    
+    .table-wrapper thead th,
+    .table-wrapper tbody td {
+        padding: 0.35rem;
+    }
+}
 
 /* ── Inline toast ────────────────────────────────────────────── */
 .inline-toast {

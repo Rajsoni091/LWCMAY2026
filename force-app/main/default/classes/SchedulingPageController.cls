@@ -27,7 +27,7 @@ public class SchedulingPageController {
      * @param startDate  Start of range (inclusive)
      * @param endDate    End of range (inclusive)
      */
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled
     public static List<FX5__Ticket__c> getActiveTickets(Date startDate, Date endDate) {
         return [
             SELECT  Id,
@@ -53,7 +53,7 @@ public class SchedulingPageController {
      * @param startDate  Start of range (inclusive)
      * @param endDate    End of range (inclusive)
      */
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled
     public static List<FX5__Ticket__c> getScheduledTickets(Date startDate, Date endDate) {
         return [
             SELECT  Id,
@@ -83,7 +83,7 @@ public class SchedulingPageController {
     /**
      * Returns all active WM Routes.
      */
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled
     public static List<Route_Info__c> getRoutes() {
         return [ 
             SELECT  Id,
@@ -105,7 +105,7 @@ public class SchedulingPageController {
     /**
      * Returns Contacts that qualify as available drivers.
      */
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled
     public static List<Contact> getAvailableDrivers() {
         return [
             SELECT  Id,
@@ -129,8 +129,8 @@ public class SchedulingPageController {
      * Schedules a ticket by updating its Route, Driver, and Date.
      *
      * @param ticketId    FX5__Ticket__c Id
-     * @param routeId     Route__c Id
-     * @param driverId    Contact Id
+     * @param routeId     Route_Info__c Id
+     * @param driverId    Contact Id (optional)
      * @param ticketDate  New ticket date (may change when moved between day-of-week routes)
      */
     @AuraEnabled
@@ -139,25 +139,42 @@ public class SchedulingPageController {
             Id routeId,
             Id driverId,
             Date ticketDate) {
+        
+        try {
+            // Validate required parameters
+            if (ticketId == null) {
+                throw new AuraHandledException('Ticket ID is required.');
+            }
+            if (routeId == null) {
+                throw new AuraHandledException('Route ID is required.');
+            }
+            if (ticketDate == null) {
+                throw new AuraHandledException('Ticket Date is required.');
+            }
 
-        FX5__Ticket__c ticket = new FX5__Ticket__c(
-            Id                      = ticketId,
-            Route_Info__c           = routeId,
-            Assigned_To__c = driverId,
-            FX5__Ticket_Date__c     = ticketDate,
-            FX5__Status__c          = 'Scheduled'
-        );
+            FX5__Ticket__c ticket = new FX5__Ticket__c(
+                Id                      = ticketId,
+                Route_Info__c           = routeId,
+                Assigned_To__c          = driverId,
+                FX5__Ticket_Date__c     = ticketDate
+            );
 
-        update ticket;
+            update ticket;
 
-        return [
-            SELECT  Id, Name, FX5__Job__c,
-                    FX5__Ticket_Date__c, Route_Info__c, Route_Info__r.Name,
-                    Assigned_To__c, Assigned_To__r.Name,
-                    FX5__Status__c
-            FROM    FX5__Ticket__c
-            WHERE   Id = :ticketId
-        ];
+            return [
+                SELECT  Id, Name, FX5__Job__c, FX5__Job__r.Name,
+                        FX5__Ticket_Date__c, Route_Info__c, Route_Info__r.Name,
+                        Assigned_To__c, Assigned_To__r.Name,
+                        FX5__Status__c, FX5__Status__r.Name
+                FROM    FX5__Ticket__c
+                WHERE   Id = :ticketId
+                LIMIT 1
+            ];
+        } catch (DmlException e) {
+            throw new AuraHandledException('Error scheduling ticket: ' + e.getDmlMessage(0));
+        } catch (Exception e) {
+            throw new AuraHandledException('Error scheduling ticket: ' + e.getMessage());
+        }
     }
 
     /**
@@ -167,12 +184,21 @@ public class SchedulingPageController {
      */
     @AuraEnabled
     public static void unscheduleTicket(Id ticketId) {
-        update new FX5__Ticket__c(
-            Id                      = ticketId,
-            Route_Info__c           = null,
-            Assigned_To__c = null
-          //  FX5__Status__c          = 'In Progress'
-        );
+        try {
+            if (ticketId == null) {
+                throw new AuraHandledException('Ticket ID is required.');
+            }
+
+            update new FX5__Ticket__c(
+                Id             = ticketId,
+                Route_Info__c  = null,
+                Assigned_To__c = null
+            );
+        } catch (DmlException e) {
+            throw new AuraHandledException('Error unscheduling ticket: ' + e.getDmlMessage(0));
+        } catch (Exception e) {
+            throw new AuraHandledException('Error unscheduling ticket: ' + e.getMessage());
+        }
     }
 
     /**
@@ -183,11 +209,25 @@ public class SchedulingPageController {
      */
     @AuraEnabled
     public static void submitTickets(List<Id> ticketIds) {
+        // Query to get the Status lookup ID for 'Submitted'
+        List<FX5__Status__c> submittedStatusList = [
+            SELECT Id 
+            FROM FX5__Status__c 
+            WHERE Name = 'Submitted' 
+            LIMIT 1
+        ];
+        
+        if (submittedStatusList.isEmpty()) {
+            throw new AuraHandledException('Submitted status not found in the system.');
+        }
+        
+        Id submittedStatusId = submittedStatusList[0].Id;
+        
         List<FX5__Ticket__c> tickets = new List<FX5__Ticket__c>();
         for (Id tid : ticketIds) {
             tickets.add(new FX5__Ticket__c(
                 Id             = tid,
-                FX5__Status__c = 'Submitted'
+                FX5__Status__c = submittedStatusId
             ));
         }
         update tickets;

@@ -141,11 +141,70 @@
             <!-- ─── PANEL 2 : SCHEDULE / CALENDAR ─── -->
             <div class="panel panel-schedule">
                 <div class="panel-header schedule-header">
-                    <lightning-icon icon-name="standard:shift_scheduling" size="x-small"></lightning-icon>
-                    <span>Schedule — {calendarLabel}</span>
+                    <div class="schedule-header-left">
+                        <lightning-icon icon-name="standard:shift_scheduling" size="x-small"></lightning-icon>
+                        <span>Schedule — {calendarLabel}</span>
+                    </div>
+                    <div class="schedule-header-center">
+                        <lightning-button-icon 
+                            icon-name="utility:chevronleft" 
+                            variant="border-inverse"
+                            onclick={handlePrevDay}
+                            title="Previous">
+                        </lightning-button-icon>
+                        <lightning-button 
+                            label="Today" 
+                            variant="neutral"
+                            onclick={handleTodayClick}>
+                        </lightning-button>
+                        <lightning-button-icon 
+                            icon-name="utility:chevronright" 
+                            variant="border-inverse"
+                            onclick={handleNextDay}
+                            title="Next">
+                        </lightning-button-icon>
+                    </div>
+                    <div class="schedule-header-right">
+                        <lightning-button-group>
+                            <lightning-button 
+                                label="Day" 
+                                variant={dayVariant}
+                                onclick={handleViewDay}>
+                            </lightning-button>
+                            <lightning-button 
+                                label="Week" 
+                                variant={weekVariant}
+                                onclick={handleViewWeek}>
+                            </lightning-button>
+                            <lightning-button 
+                                label="Month" 
+                                variant={monthVariant}
+                                onclick={handleViewMonth}>
+                            </lightning-button>
+                        </lightning-button-group>
+                    </div>
                 </div>
 
                 <div class="panel-body schedule-body">
+                    <!-- Navigation Arrows -->
+                   <!-- <button class="schedule-nav-btn schedule-nav-left" 
+                            onclick={handleScrollLeft}
+                            title="Scroll Left">
+                        <lightning-icon icon-name="utility:chevronleft" 
+                                       size="x-small" 
+                                       variant="inverse">
+                        </lightning-icon>
+                    </button>
+                    
+                    <button class="schedule-nav-btn schedule-nav-right" 
+                            onclick={handleScrollRight}
+                            title="Scroll Right">
+                        <lightning-icon icon-name="utility:chevronright" 
+                                       size="x-small" 
+                                       variant="inverse">
+                        </lightning-icon>
+                    </button>
+-->
                     <template if:true={isLoadingSchedule}>
                         <lightning-spinner alternative-text="Loading schedule" size="small"></lightning-spinner>
                     </template>
@@ -253,46 +312,78 @@
                     </div>
 
                     <div class="panel-body">
+                        <!-- Route Name Filter -->
+                        <div class="table-filter">
+                            <lightning-input 
+                                type="search" 
+                                label="" 
+                                placeholder="Filter by Route Name"
+                                value={filterRouteName} 
+                                onchange={handleFilterRouteName}
+                                class="filter-input-small">
+                            </lightning-input>
+                        </div>
+
                         <template if:true={isLoadingRoutes}>
                             <lightning-spinner alternative-text="Loading routes" size="small"></lightning-spinner>
                         </template>
 
                         <template if:false={isLoadingRoutes}>
-                            <template for:each={routes} for:item="route">
-                                <div key={route.Id}
-                                     class="route-card"
-                                     draggable="true"
-                                     data-id={route.Id}
-                                     data-type="route"
-                                     ondragstart={handleRouteDragStart}>
-
-                                    <div class="route-header">
-                                        <lightning-icon icon-name="utility:routing_offline"
-                                            size="xx-small"></lightning-icon>
-                                        <span class="route-name">{route.Name}</span>
-                                    </div>
-
-                                    <!-- Day_of_Week__c on Route_Info__c -->
-                                    <div class="ticket-row small">
-                                        <lightning-icon icon-name="utility:date_time" size="xx-small"></lightning-icon>
-                                        {route.Day_of_Week__c}
-                                    </div>
-
-                                    <!-- Assigned_Driver__r.Name on Route_Info__c -->
-                                    <template if:true={route.Assigned_Driver__r}>
-                                        <div class="ticket-row small">
-                                            <lightning-icon icon-name="standard:contact" size="xx-small"></lightning-icon>
-                                            {route.Assigned_Driver__r.Name}
-                                        </div>
-                                    </template>
-
-                                    <div class="ticket-row small muted">{route.Description__c}</div>
+                            <template if:true={hasFilteredRoutes}>
+                                <div class="table-wrapper">
+                                    <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_striped">
+                                        <thead>
+                                            <tr class="slds-line-height_reset">
+                                                <th scope="col">
+                                                    <div class="slds-truncate" title="Route Name">Route Name</div>
+                                                </th>
+                                                <th scope="col">
+                                                    <div class="slds-truncate" title="Day">Day</div>
+                                                </th>
+                                                <th scope="col">
+                                                    <div class="slds-truncate" title="Driver">Driver</div>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={filteredRoutes} for:item="route">
+                                                <tr key={route.Id} 
+                                                    class="table-row-draggable"
+                                                    draggable="true"
+                                                    data-id={route.Id}
+                                                    data-type="route"
+                                                    ondragstart={handleRouteDragStart}>
+                                                    <td data-label="Route Name">
+                                                        <div class="slds-truncate" title={route.Name}>
+                                                            <lightning-icon icon-name="utility:routing_offline" size="xx-small" class="slds-m-right_x-small"></lightning-icon>
+                                                            <strong>{route.Name}</strong>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="Day">
+                                                        <div class="slds-truncate" title={route.Day_of_Week__c}>
+                                                            {route.Day_of_Week__c}
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="Driver">
+                                                        <div class="slds-truncate">
+                                                            <template if:true={route.Assigned_Driver__r}>
+                                                                <span title={route.Assigned_Driver__r.Name}>{route.Assigned_Driver__r.Name}</span>
+                                                            </template>
+                                                            <template if:false={route.Assigned_Driver__r}>
+                                                                <span class="muted">No Driver</span>
+                                                            </template>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
                                 </div>
                             </template>
 
-                            <template if:false={hasRoutes}>
+                            <template if:false={hasFilteredRoutes}>
                                 <div class="empty-panel">
-                                    <p>No active routes found.</p>
+                                    <p>No routes match your filter.</p>
                                 </div>
                             </template>
                         </template>
@@ -307,35 +398,76 @@
                     </div>
 
                     <div class="panel-body">
+                        <!-- Driver Name Filter -->
+                        <div class="table-filter">
+                            <lightning-input 
+                                type="search" 
+                                label="" 
+                                placeholder="Filter by Driver Name"
+                                value={filterDriverName} 
+                                onchange={handleFilterDriverName}
+                                class="filter-input-small">
+                            </lightning-input>
+                        </div>
+
                         <template if:true={isLoadingDrivers}>
                             <lightning-spinner alternative-text="Loading drivers" size="small"></lightning-spinner>
                         </template>
 
                         <template if:false={isLoadingDrivers}>
-                            <template for:each={drivers} for:item="driver">
-                                <div key={driver.Id}
-                                     class="driver-card"
-                                     draggable="true"
-                                     data-id={driver.Id}
-                                     data-name={driver.Name}
-                                     data-type="driver"
-                                     ondragstart={handleDriverDragStart}>
-
-                                    <lightning-avatar fallback-icon-name="standard:contact"
-                                        size="small" alternative-text={driver.Name}></lightning-avatar>
-
-                                    <div class="driver-info">
-                                        <span class="driver-name">{driver.Name}</span>
-                                        <!-- Title, Phone returned from getAvailableDrivers -->
-                                        <span class="driver-title small muted">{driver.Title}</span>
-                                        <span class="driver-phone small muted">{driver.Phone}</span>
-                                    </div>
+                            <template if:true={hasFilteredDrivers}>
+                                <div class="table-wrapper">
+                                    <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_striped">
+                                        <thead>
+                                            <tr class="slds-line-height_reset">
+                                                <th scope="col">
+                                                    <div class="slds-truncate" title="Driver Name">Driver Name</div>
+                                                </th>
+                                                <th scope="col">
+                                                    <div class="slds-truncate" title="Title">Title</div>
+                                                </th>
+                                                <th scope="col">
+                                                    <div class="slds-truncate" title="Phone">Phone</div>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={filteredDrivers} for:item="driver">
+                                                <tr key={driver.Id}
+                                                    class="table-row-draggable"
+                                                    draggable="true"
+                                                    data-id={driver.Id}
+                                                    data-name={driver.Name}
+                                                    data-type="driver"
+                                                    ondragstart={handleDriverDragStart}>
+                                                    <td data-label="Driver Name">
+                                                        <div class="slds-truncate driver-cell" title={driver.Name}>
+                                                            <lightning-avatar fallback-icon-name="standard:contact"
+                                                                size="x-small" alternative-text={driver.Name}
+                                                                class="slds-m-right_x-small"></lightning-avatar>
+                                                            <strong>{driver.Name}</strong>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="Title">
+                                                        <div class="slds-truncate" title={driver.Title}>
+                                                            {driver.Title}
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="Phone">
+                                                        <div class="slds-truncate" title={driver.Phone}>
+                                                            {driver.Phone}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
                                 </div>
                             </template>
 
-                            <template if:false={hasDrivers}>
+                            <template if:false={hasFilteredDrivers}>
                                 <div class="empty-panel">
-                                    <p>No available drivers found.</p>
+                                    <p>No drivers match your filter.</p>
                                 </div>
                             </template>
                         </template>
